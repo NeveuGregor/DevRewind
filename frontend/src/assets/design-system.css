@@ -1,0 +1,207 @@
+/**
+ * DevRewind Design System
+ * Retro/Synthwave Theme with Pastel Colors
+ */
+
+:root {
+  /* === Pastel Color Palette === */
+  --color-rose: #FFB3D9;
+  --color-lavender: #B4A7FF;
+  --color-mint: #B5EAD7;
+  --color-peach: #FFCDB2;
+  --color-violet: #C7CEEA;
+
+  /* === Gradient Variations === */
+  --gradient-sunset: linear-gradient(135deg, var(--color-peach) 0%, var(--color-rose) 100%);
+  --gradient-dream: linear-gradient(135deg, var(--color-lavender) 0%, var(--color-violet) 100%);
+  --gradient-ocean: linear-gradient(135deg, var(--color-mint) 0%, var(--color-lavender) 100%);
+  --gradient-pastel: linear-gradient(135deg, var(--color-rose) 0%, var(--color-lavender) 50%, var(--color-mint) 100%);
+  --gradient-retro: linear-gradient(180deg, var(--color-lavender) 0%, var(--color-peach) 100%);
+
+  /* === Background === */
+  --bg-primary: linear-gradient(135deg, #FFF5FA 0%, #F5F3FF 50%, #F0FFFE 100%);
+  --bg-card: rgba(255, 255, 255, 0.7);
+  --bg-card-hover: rgba(255, 255, 255, 0.85);
+  --bg-glass: rgba(255, 255, 255, 0.6);
+
+  /* === Semantic Colors === */
+  --color-development: var(--color-lavender);
+  --color-satisfaction: var(--color-mint);
+  --color-insatisfaction: var(--color-rose);
+  --color-interest: var(--color-peach);
+
+  /* === Text Colors === */
+  --text-primary: #4A4A5E;
+  --text-secondary: #7B7B8C;
+  --text-tertiary: #A5A5B5;
+  --text-on-pastel: #FFFFFF;
+
+  /* === Border & Dividers === */
+  --border-light: rgba(180, 167, 255, 0.2);
+  --border-medium: rgba(180, 167, 255, 0.3);
+  --border-glass: rgba(255, 255, 255, 0.4);
+
+  /* === Shadows (Soft, No Harsh Black) === */
+  --shadow-soft: 0 4px 20px rgba(180, 167, 255, 0.15);
+  --shadow-medium: 0 8px 30px rgba(180, 167, 255, 0.2);
+  --shadow-large: 0 12px 40px rgba(180, 167, 255, 0.25);
+  --shadow-glow-rose: 0 0 20px rgba(255, 179, 217, 0.3);
+  --shadow-glow-lavender: 0 0 20px rgba(180, 167, 255, 0.3);
+  --shadow-glow-mint: 0 0 20px rgba(181, 234, 215, 0.3);
+
+  /* === Spacing === */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+  --spacing-3xl: 4rem;
+
+  /* === Border Radius === */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+
+  /* === Typography === */
+  --font-primary: 'Outfit', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-retro: 'Space Grotesk', 'Outfit', monospace;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+  --font-size-3xl: 2rem;
+  --font-size-4xl: 2.5rem;
+  --font-size-5xl: 3rem;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+
+  
+
+  /* === Z-Index === */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-modal: 400;
+  --z-tooltip: 500;
+  --z-background: -1;
+
+  /* === Glassmorphism === */
+  --glass-blur: blur(12px);
+  --glass-backdrop: saturate(180%) blur(20px);
+
+  /* === Grid Synthwave === */
+  --grid-color: rgba(180, 167, 255, 0.15);
+  --grid-size: 50px;
+  --grid-line-width: 1px;
+}
+
+/* === Utility Classes === */
+
+/* Glassmorphism Effects */
+.glass {
+  background: var(--bg-glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-glass);
+}
+
+.glass-strong {
+  background: var(--bg-card);
+  backdrop-filter: var(--glass-backdrop);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--border-glass);
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: var(--gradient-pastel);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-sunset {
+  background: var(--gradient-sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-dream {
+  background: var(--gradient-dream);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Glow Effects */
+.glow-rose {
+  box-shadow: var(--shadow-glow-rose);
+}
+
+.glow-lavender {
+  box-shadow: var(--shadow-glow-lavender);
+}
+
+.glow-mint {
+  box-shadow: var(--shadow-glow-mint);
+}
+
+
+
+/* === Responsive Breakpoints === */
+/* Mobile: < 768px */
+/* Tablet: 768px - 1024px */
+/* Desktop: > 1024px */
+
+@media (max-width: 768px) {
+  :root {
+    --font-size-3xl: 1.75rem;
+    --font-size-4xl: 2rem;
+    --font-size-5xl: 2.25rem;
+    --spacing-xl: 1.5rem;
+    --spacing-2xl: 2rem;
+    --spacing-3xl: 2.5rem;
+  }
+}
+
+/* === Accessibility === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* === Print Styles === */
+@media print {
+  :root {
+    --bg-primary: white;
+    --bg-card: white;
+    --text-primary: black;
+  }
+
+  .glass,
+  .glass-strong {
+    background: white;
+    backdrop-filter: none;
+    border: 1px solid #ccc;
+  }
+}

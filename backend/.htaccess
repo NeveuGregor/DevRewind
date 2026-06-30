@@ -1,0 +1,12 @@
+# Errors are logged, never displayed (avoid leaking paths / stack traces)
+php_flag display_errors off
+php_flag log_errors on
+php_value error_reporting E_ALL
+
+# Default timezone
+php_value date.timezone "Europe/Paris"
+
+# Block direct HTTP access to the database and schema files
+<FilesMatch "\.(db|db-journal|sqlite|sql)$">
+    Require all denied
+</FilesMatch>
