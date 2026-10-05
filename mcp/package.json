@@ -1,0 +1,12 @@
+{
+  "name": "devrewind-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Serveur MCP (stdio) exposant le journal DevRewind aux agents (Claude Code, Hermes)",
+  "main": "server.js",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "zod": "^4.6.5"
+  }
+}
