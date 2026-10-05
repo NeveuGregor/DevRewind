@@ -9,6 +9,7 @@ frontend/.vite/
 # Database
 backend/database/*.db
 backend/database/*.db-journal
+backend/database/*.db.bak*
 
 # IDE
 .vscode/

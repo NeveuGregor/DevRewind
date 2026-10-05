@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import SynthwaveBackground from './components/SynthwaveBackground.vue'
 import DevRewindLogo from './components/DevRewindLogo.vue'
 import EntryForm from './components/EntryForm.vue'
 import EntryList from './components/EntryList.vue'
 import EntryFilters from './components/EntryFilters.vue'
+import Pagination from './components/Pagination.vue'
 import Statistics from './components/Statistics.vue'
 import Modal from './components/Modal.vue'
 import type { Entry, EntryFilters as EntryFiltersType } from './types'
-import { getEntries, deleteEntry } from './services/api'
+import { getEntriesPage, deleteEntry } from './services/api'
+
+const PAGE_SIZE = 25
 
 const entries = ref<Entry[]>([])
 const filters = ref<EntryFiltersType>({})
@@ -18,6 +21,9 @@ const editingEntry = ref<Entry | null>(null)
 const statsKey = ref(0)
 const isEntryModalOpen = ref(false)
 const isFiltersCollapsed = ref(true)
+const currentPage = ref(1)
+const total = ref(0)
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
 
 // Load entries on mount
 onMounted(() => {
@@ -25,23 +31,39 @@ onMounted(() => {
 })
 
 /**
- * Load entries from API
+ * Load the current page of entries from API
  */
 async function loadEntries() {
-  console.log('[App] Loading entries with filters:', filters.value)
+  console.log('[App] Loading entries with filters:', filters.value, 'page:', currentPage.value)
   loading.value = true
   error.value = null
 
   try {
-    const data = await getEntries(filters.value)
-    console.log('[App] Loaded entries:', data.length)
-    entries.value = data
+    const offset = (currentPage.value - 1) * PAGE_SIZE
+    const data = await getEntriesPage(filters.value, PAGE_SIZE, offset)
+    console.log('[App] Loaded entries:', data.entries.length, '/', data.total)
+    entries.value = data.entries
+    total.value = data.total
+
+    // Page became out of range (e.g. last item of the last page was deleted) — clamp and refetch.
+    if (currentPage.value > totalPages.value) {
+      currentPage.value = totalPages.value
+      await loadEntries()
+    }
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Failed to load entries'
     console.error('Error loading entries:', e)
   } finally {
     loading.value = false
   }
+}
+
+/**
+ * Handle pagination change
+ */
+function handlePageChange(page: number) {
+  currentPage.value = page
+  loadEntries()
 }
 
 /**
@@ -60,6 +82,7 @@ function handleEntrySaved() {
  */
 function handleFiltersChanged(newFilters: EntryFiltersType) {
   filters.value = newFilters
+  currentPage.value = 1
   loadEntries()
 }
 
@@ -155,7 +178,7 @@ function toggleFilters() {
           <h2>
             <span class="entries-title">
               Mes entrées
-              <span class="count" v-if="entries.length > 0">({{ entries.length }})</span>
+              <span class="count" v-if="total > 0">({{ total }})</span>
             </span>
           </h2>
           <button @click="openEntryModal" class="btn btn-primary btn-add-entry">
@@ -173,6 +196,14 @@ function toggleFilters() {
             :entries="entries"
             @edit="handleEditEntry"
             @delete="handleDeleteEntry"
+          />
+
+          <Pagination
+            v-show="!loading"
+            :current-page="currentPage"
+            :total-pages="totalPages"
+            :total="total"
+            @update:current-page="handlePageChange"
           />
         </div>
       </section>

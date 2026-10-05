@@ -19,7 +19,13 @@ export interface EntryFilters {
   dateFrom?: string;
   dateTo?: string;
   tags?: string;
+  tagExact?: string;
   search?: string;
+}
+
+export interface TagCount {
+  tag: string;
+  count: number;
 }
 
 export interface Statistics {
@@ -33,8 +39,14 @@ export interface ApiResponse<T> {
   entries?: T[];
   entry?: T;
   statistics?: Statistics;
-  tags?: string[];
+  tagCounts?: TagCount[];
   count?: number;
+  total?: number;
   message?: string;
   error?: string;
+}
+
+export interface EntryPage {
+  entries: Entry[];
+  total: number;
 }

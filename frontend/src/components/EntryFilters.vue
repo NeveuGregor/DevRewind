@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import type { EntryFilters, EntryType } from '../types'
-import { exportEntriesCsv } from '../services/api'
+import { ref, computed, watch, onMounted } from 'vue'
+import type { EntryFilters, EntryType, TagCount } from '../types'
+import { exportEntriesCsv, getTagCounts } from '../services/api'
 
 const emit = defineEmits<{
   filtersChanged: [filters: EntryFilters]
@@ -14,8 +14,57 @@ const filters = ref<EntryFilters>({
   dateFrom: '',
   dateTo: '',
   tags: '',
+  tagExact: undefined,
   search: '',
 })
+
+const TOP_TAGS_COUNT = 10
+const tagCounts = ref<TagCount[]>([])
+
+onMounted(async () => {
+  try {
+    tagCounts.value = await getTagCounts()
+  } catch (e) {
+    console.error('Error loading tag counts:', e)
+  }
+})
+
+// Grille de compétence : tags EXP-<S|F|E>-..., déjà triés par usage par le backend
+const gridTagGroups = computed(() => {
+  const groups: Record<'S' | 'F' | 'E', TagCount[]> = { S: [], F: [], E: [] }
+  for (const tc of tagCounts.value) {
+    const match = tc.tag.match(/^EXP-([SFE])-/)
+    if (match) {
+      groups[match[1] as 'S' | 'F' | 'E'].push(tc)
+    }
+  }
+  return groups
+})
+
+const gridGroupLabels: Record<'S' | 'F' | 'E', string> = {
+  S: 'Savoirs',
+  F: 'Savoir-faire',
+  E: 'Savoir-être',
+}
+
+// Only groups that actually have at least one tag in use — avoids rendering empty sections
+const nonEmptyGridGroups = computed(() =>
+  (['S', 'F', 'E'] as const).filter(g => gridTagGroups.value[g].length > 0)
+)
+
+// Tags libres les plus utilisés (hors grille de compétence et marqueurs de workflow)
+const topTags = computed(() =>
+  tagCounts.value
+    .filter(tc => !tc.tag.startsWith('EXP-') && tc.tag !== 'A-VERIFIER')
+    .slice(0, TOP_TAGS_COUNT)
+)
+
+/**
+ * Toggle a quick-filter tag chip (click again to clear)
+ */
+function toggleTagExact(tag: string) {
+  filters.value.tagExact = filters.value.tagExact === tag ? undefined : tag
+}
 
 const entryTypes: { value: EntryType; label: string; emoji: string }[] = [
   { value: 'development', label: 'Développement', emoji: '💻' },
@@ -38,6 +87,7 @@ function resetFilters() {
     dateFrom: '',
     dateTo: '',
     tags: '',
+    tagExact: undefined,
     search: '',
   }
 }
@@ -157,6 +207,42 @@ async function handleExport() {
       </div>
     </div>
 
+    <!-- Quick tag filters -->
+    <div v-if="topTags.length > 0" class="tag-quick-filters">
+      <span class="quick-label">Tags fréquents :</span>
+      <div class="tag-chips">
+        <button
+          v-for="tc in topTags"
+          :key="tc.tag"
+          class="tag-chip"
+          :class="{ active: filters.tagExact === tc.tag }"
+          @click="toggleTagExact(tc.tag)"
+        >
+          {{ tc.tag }} <span class="tag-chip-count">{{ tc.count }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-for="group in nonEmptyGridGroups"
+      :key="group"
+      class="tag-quick-filters"
+    >
+      <span class="quick-label">Grille — {{ gridGroupLabels[group] }} :</span>
+      <div class="tag-chips">
+        <button
+          v-for="tc in gridTagGroups[group]"
+          :key="tc.tag"
+          class="tag-chip tag-chip-grid"
+          :class="{ active: filters.tagExact === tc.tag }"
+          @click="toggleTagExact(tc.tag)"
+          :title="tc.tag"
+        >
+          {{ tc.tag.replace('EXP-' + group + '-', '') }} <span class="tag-chip-count">{{ tc.count }}</span>
+        </button>
+      </div>
+    </div>
+
     <!-- Quick date ranges -->
     <div class="quick-filters">
       <span class="quick-label">Période rapide :</span>
@@ -257,6 +343,59 @@ async function handleExport() {
   color: var(--text-tertiary);
   text-transform: none;
   letter-spacing: normal;
+}
+
+.tag-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  align-items: center;
+  padding-top: var(--spacing-sm);
+  margin-top: var(--spacing-xs);
+  border-top: 1px solid var(--border-light);
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: 2px solid var(--border-light);
+  border-radius: var(--radius-full);
+  background: rgba(180, 167, 255, 0.15);
+  backdrop-filter: var(--glass-blur);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.tag-chip:hover {
+  background: rgba(180, 167, 255, 0.3);
+  box-shadow: var(--shadow-soft);
+}
+
+.tag-chip.active {
+  background: var(--gradient-dream);
+  color: white;
+  border-color: transparent;
+  box-shadow: var(--shadow-glow-lavender);
+}
+
+.tag-chip-grid {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tag-chip-count {
+  opacity: 0.7;
+  font-size: var(--font-size-xs);
 }
 
 .quick-filters {

@@ -63,10 +63,10 @@ function handleGet(Entry $entry): void {
         return;
     }
 
-    // Get all tags (only if tags parameter is exactly "1" or "all")
+    // Get all tags with usage counts (only if tags parameter is exactly "1" or "all")
     if (isset($_GET['getTags']) || (isset($_GET['tags']) && $_GET['tags'] === 'all')) {
-        $tags = $entry->getAllTags();
-        sendResponse(200, ['tags' => $tags]);
+        $tagCounts = $entry->getTagCounts();
+        sendResponse(200, ['tagCounts' => $tagCounts]);
         return;
     }
 
@@ -89,6 +89,7 @@ function handleGet(Entry $entry): void {
         'dateFrom' => $_GET['dateFrom'] ?? null,
         'dateTo' => $_GET['dateTo'] ?? null,
         'tags' => $_GET['tags'] ?? null,
+        'tagExact' => $_GET['tagExact'] ?? null,
         'search' => $_GET['search'] ?? null,
     ];
 
@@ -96,7 +97,8 @@ function handleGet(Entry $entry): void {
     $offset = isset($_GET['offset']) ? (int)$_GET['offset'] : 0;
 
     $entries = $entry->getAll($filters, $limit, $offset);
-    sendResponse(200, ['entries' => $entries, 'count' => count($entries)]);
+    $total = $entry->getCount($filters);
+    sendResponse(200, ['entries' => $entries, 'count' => count($entries), 'total' => $total]);
 }
 
 /**

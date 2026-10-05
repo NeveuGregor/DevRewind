@@ -3,7 +3,7 @@
  * Handles all HTTP requests to the backend
  */
 
-import type { Entry, EntryFilters, ApiResponse, Statistics } from '../types';
+import type { Entry, EntryFilters, ApiResponse, Statistics, EntryPage, TagCount } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_BASE as string;
 
@@ -40,6 +40,20 @@ export async function getEntries(filters?: EntryFilters, limit = 100, offset = 0
   const data = await handleResponse<Entry>(response);
 
   return data.entries || [];
+}
+
+/**
+ * Get a page of entries with optional filters, along with the total count matching
+ * those filters (ignoring limit/offset) — used to drive pagination controls.
+ */
+export async function getEntriesPage(filters: EntryFilters | undefined, limit: number, offset: number): Promise<EntryPage> {
+  const params = { ...filters, limit, offset };
+  const query = buildQueryString(params);
+
+  const response = await fetch(API_BASE + query);
+  const data = await handleResponse<Entry>(response);
+
+  return { entries: data.entries || [], total: data.total ?? (data.entries || []).length };
 }
 
 /**
@@ -121,13 +135,13 @@ export async function getStatistics(dateFrom?: string, dateTo?: string): Promise
 }
 
 /**
- * Get all tags
+ * Get all tags with their usage count, most used first
  */
-export async function getAllTags(): Promise<string[]> {
+export async function getTagCounts(): Promise<TagCount[]> {
   const response = await fetch(`${API_BASE}?getTags=1`);
   const data = await handleResponse<never>(response);
 
-  return data.tags || [];
+  return data.tagCounts || [];
 }
 
 const TYPE_LABELS: Record<string, string> = {

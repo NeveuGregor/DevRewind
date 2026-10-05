@@ -28,7 +28,48 @@ class Entry {
      * @return array List of entries
      */
     public function getAll(array $filters = [], int $limit = 100, int $offset = 0): array {
-        $sql = "SELECT * FROM entries WHERE 1=1";
+        [$where, $params] = $this->buildFilterClause($filters);
+
+        $sql = "SELECT * FROM entries WHERE 1=1{$where} ORDER BY date DESC, created_at DESC LIMIT :limit OFFSET :offset";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Count entries matching the same filters as getAll(), ignoring limit/offset.
+     * Used by the API to report the total for pagination.
+     *
+     * @param array $filters Optional filters (type, dateFrom, dateTo, search, tags)
+     * @return int Total number of matching entries
+     */
+    public function getCount(array $filters = []): int {
+        [$where, $params] = $this->buildFilterClause($filters);
+
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM entries WHERE 1=1{$where}");
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+        $stmt->execute();
+
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * Build the WHERE clause (and bound params) shared by getAll() and getCount().
+     *
+     * @param array $filters Optional filters (type, dateFrom, dateTo, search, tags)
+     * @return array{0: string, 1: array} [sql fragment starting with " AND ...", params]
+     */
+    private function buildFilterClause(array $filters): array {
+        $sql = '';
         $params = [];
 
         // Filter by type
@@ -47,10 +88,18 @@ class Entry {
             $params[':dateTo'] = $filters['dateTo'];
         }
 
-        // Filter by tags (contains search)
+        // Filter by tags (free-text substring search)
         if (!empty($filters['tags'])) {
             $sql .= " AND tags LIKE :tags";
             $params[':tags'] = '%' . $filters['tags'] . '%';
+        }
+
+        // Filter by a single exact tag (quick-filter chips). Matched on comma-delimited
+        // boundaries so e.g. "EXP-F-REUNION" doesn't also match "EXP-F-REUNION-BESOINS".
+        if (!empty($filters['tagExact'])) {
+            $sql .= " AND (',' || REPLACE(tags, ' ', '') || ',') LIKE :tagExact ESCAPE '\\'";
+            $needle = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], str_replace(' ', '', $filters['tagExact']));
+            $params[':tagExact'] = '%,' . $needle . ',%';
         }
 
         // Full-text search (user input is quoted as literal tokens to avoid FTS5 syntax errors)
@@ -62,17 +111,7 @@ class Entry {
             }
         }
 
-        $sql .= " ORDER BY date DESC, created_at DESC LIMIT :limit OFFSET :offset";
-
-        $stmt = $this->db->prepare($sql);
-        foreach ($params as $key => $value) {
-            $stmt->bindValue($key, $value);
-        }
-        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
-
-        $stmt->execute();
-        return $stmt->fetchAll();
+        return [$sql, $params];
     }
 
     /**
@@ -226,20 +265,32 @@ class Entry {
     }
 
     /**
-     * Get all unique tags
+     * Get all unique tags with their usage count, most used first.
+     * Powers the quick-filter chips in the UI.
      *
-     * @return array List of unique tags
+     * @return array<array{tag: string, count: int}>
      */
-    public function getAllTags(): array {
-        $stmt = $this->db->query("SELECT DISTINCT tags FROM entries WHERE tags != ''");
-        $allTags = [];
+    public function getTagCounts(): array {
+        $stmt = $this->db->query("SELECT tags FROM entries WHERE tags != ''");
+        $counts = [];
 
         foreach ($stmt->fetchAll() as $row) {
-            $tags = array_map('trim', explode(',', $row['tags']));
-            $allTags = array_merge($allTags, $tags);
+            foreach (array_map('trim', explode(',', $row['tags'])) as $tag) {
+                if ($tag === '') {
+                    continue;
+                }
+                $counts[$tag] = ($counts[$tag] ?? 0) + 1;
+            }
         }
 
-        return array_values(array_unique(array_filter($allTags)));
+        arsort($counts);
+
+        $result = [];
+        foreach ($counts as $tag => $count) {
+            $result[] = ['tag' => $tag, 'count' => $count];
+        }
+
+        return $result;
     }
 
     /**
